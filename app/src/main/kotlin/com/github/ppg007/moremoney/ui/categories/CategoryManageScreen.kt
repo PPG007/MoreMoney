@@ -132,6 +132,7 @@ fun CategoryManageScreen(onBack: () -> Unit) {
           FlowRow(
             horizontalArrangement = Arrangement.spacedBy(Spacing.x2),
             verticalArrangement = Arrangement.spacedBy(Spacing.x2),
+            itemVerticalAlignment = Alignment.CenterVertically,
           ) {
             frequent.forEach { category ->
               CategoryChip(category = category, onClick = { actionCategory = category })
@@ -172,6 +173,7 @@ fun CategoryManageScreen(onBack: () -> Unit) {
           FlowRow(
             horizontalArrangement = Arrangement.spacedBy(Spacing.x2),
             verticalArrangement = Arrangement.spacedBy(Spacing.x2),
+            itemVerticalAlignment = Alignment.CenterVertically,
           ) {
             list.forEach { category ->
               CategoryChip(category = category, onClick = { actionCategory = category })
