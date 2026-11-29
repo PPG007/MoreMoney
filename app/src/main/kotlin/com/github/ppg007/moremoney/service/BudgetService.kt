@@ -20,6 +20,10 @@ data class BudgetBookView(
   val remainingCents: Long = 0,
   val percent: Float = 0f,
   val perDayCents: Long = 0,
+  /** 相对当前周期的偏移：0 = 本期，1 = 下一期，以此类推。 */
+  val periodOffset: Int = 0,
+  /** 所展示周期的文案，如“12月”“2027年第1季度”。 */
+  val periodLabel: String = "",
 )
 
 data class BudgetOverview(
@@ -31,17 +35,21 @@ data class BudgetOverview(
 /**
  * 预算口径：
  * - 一个账本只有一条预算配置（周期 + 金额），设置后自动按周期重复；
- * - 每个账本按自己的周期展示当前周期已用与剩余（年度看本年、季度看本季、月度看本月）；
+ * - 每个账本按自己的周期展示指定周期（默认当前周期）的已用与剩余（年度看本年、季度看本季、月度看本月）；
+ * - 可通过 [periodOffsets] 查看未来周期的剩余额度，未来周期按整期天数折算每天可用；
  * - 不做跨账本合并计算；默认账本有预算时排在预算卡首位；
  * - 未设置预算的账本单独展示；
- * - 每天可用 = max(0, 剩余) / 当前周期剩余天数（含今天）。
+ * - 本期每天可用 = max(0, 剩余) / 当前周期剩余天数（含今天）。
  */
 class BudgetService(
   private val bookRepository: BookRepository,
   private val budgetRepository: BudgetRepository,
   private val statsService: StatsService,
 ) {
-  suspend fun getOverview(today: LocalDate = DateUtil.today()): BudgetOverview {
+  suspend fun getOverview(
+    today: LocalDate = DateUtil.today(),
+    periodOffsets: Map<String, Int> = emptyMap(),
+  ): BudgetOverview {
     val books = bookRepository.list().filter { !it.archived }
     val budgets = budgetRepository.listAll().associateBy { it.bookId }
 
@@ -50,7 +58,8 @@ class BudgetService(
     for (book in books) {
       val budget: BudgetEntity? = budgets[book.id]
       if (budget != null && budget.amountCents > 0) {
-        budgeted.add(buildBookView(book, budget, today))
+        val offset = (periodOffsets[book.id] ?: 0).coerceAtLeast(0)
+        budgeted.add(buildBookView(book, budget, today, offset))
       } else {
         unset.add(BudgetBookView(bookId = book.id, name = book.name, icon = book.icon, color = book.color))
       }
@@ -71,11 +80,20 @@ class BudgetService(
     book: BookEntity,
     budget: BudgetEntity,
     today: LocalDate,
+    periodOffset: Int,
   ): BudgetBookView {
-    val range = BudgetCycleUtil.range(budget.cycle, today)
+    val anchor = BudgetCycleUtil.shift(budget.cycle, today, periodOffset)
+    val range = BudgetCycleUtil.range(budget.cycle, anchor)
     val spent = statsService.sum(bookFilter(book.id, range.startMs, range.endMs))
     val remaining = budget.amountCents - spent
-    val perDay = remaining.coerceAtLeast(0) / BudgetCycleUtil.daysLeft(budget.cycle, today)
+    val perDay =
+      remaining.coerceAtLeast(0) /
+        if (periodOffset == 0) {
+          BudgetCycleUtil.daysLeft(budget.cycle, anchor)
+        } else {
+          // 未来周期尚未开始，按整期天数折算，避免借用“今天到期末”的天数。
+          BudgetCycleUtil.daysIn(budget.cycle, anchor)
+        }
     return BudgetBookView(
       bookId = book.id,
       name = book.name,
@@ -87,6 +105,8 @@ class BudgetService(
       remainingCents = remaining,
       percent = if (budget.amountCents > 0) spent.toFloat() / budget.amountCents else 0f,
       perDayCents = perDay,
+      periodOffset = periodOffset,
+      periodLabel = BudgetCycleUtil.periodLabel(budget.cycle, anchor, today),
     )
   }
 

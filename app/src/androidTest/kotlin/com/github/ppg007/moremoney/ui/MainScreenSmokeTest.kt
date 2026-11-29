@@ -134,6 +134,34 @@ class MainScreenSmokeTest {
     }
 
   @Test
+  fun budgetCardNavigatesToFuturePeriod() {
+    runBlocking {
+      val container = ApplicationProvider.getApplicationContext<MoreMoneyApp>().container
+      container.budgetRepository.upsert("book_daily", BudgetCycle.MONTH, 500_000)
+
+      composeRule.waitUntil(10_000) {
+        composeRule.onAllNodesWithTag("tab_budget").fetchSemanticsNodes().isNotEmpty()
+      }
+      composeRule.onNodeWithTag("tab_budget").performClick()
+      composeRule.waitUntil(5_000) {
+        composeRule.onAllNodesWithTag("budget_period_next").fetchSemanticsNodes().isNotEmpty()
+      }
+      // 本期不能再往前；向后可查看未来周期，并可一键回到本期。
+      composeRule.onNodeWithTag("budget_period_prev").assertIsNotEnabled()
+      composeRule.onNodeWithTag("budget_period_next").performClick()
+      composeRule.waitUntil(5_000) {
+        composeRule.onAllNodesWithTag("budget_period_reset").fetchSemanticsNodes().isNotEmpty()
+      }
+      composeRule.onNodeWithTag("budget_period_next").performClick()
+      composeRule.onNodeWithTag("budget_period_reset").performClick()
+      composeRule.waitUntil(5_000) {
+        composeRule.onAllNodesWithTag("budget_period_reset").fetchSemanticsNodes().isEmpty()
+      }
+      composeRule.onNodeWithTag("budget_period_prev").assertIsNotEnabled()
+    }
+  }
+
+  @Test
   fun crossBookSaveAppearsInAllAndTargetBook() =
     runBlocking {
       val app = ApplicationProvider.getApplicationContext<MoreMoneyApp>()
@@ -182,7 +210,7 @@ class MainScreenSmokeTest {
     }
 
   @Test
-  fun saveFromPreviousMonthRevealsTransaction() =
+  fun saveFromPreviousMonthStaysOnViewedMonth() =
     runBlocking {
       val app = ApplicationProvider.getApplicationContext<MoreMoneyApp>()
       app.container.db.txnDao().deleteAll()
@@ -191,6 +219,10 @@ class MainScreenSmokeTest {
         composeRule.onAllNodesWithTag("fab_add").fetchSemanticsNodes().isNotEmpty()
       }
       // 首页先切到上个月，再记一笔（默认日期为今天）。
+      val previousMonthLabel =
+        DateUtil.formatMonthCnWithYearIfNeeded(
+          DateUtil.addMonths(DateUtil.monthKey(DateUtil.today()), -1)
+        )
       composeRule.onNodeWithTag("month_prev").performClick()
       composeRule.onNodeWithTag("fab_add").performClick()
       composeRule.waitUntil(5_000) {
@@ -215,7 +247,16 @@ class MainScreenSmokeTest {
         composeRule.onAllNodesWithTag("fab_add").fetchSemanticsNodes().isNotEmpty()
       }
 
-      // 首页自动切到这笔流水的月份与账本，立刻可见。
+      // 首页仍停留在上个月，不跟随新流水跳到今天所在月份；这笔流水本月才可见。
+      composeRule.waitForIdle()
+      composeRule.onNodeWithText(previousMonthLabel).assertIsDisplayed()
+      composeRule.waitUntil(3_000) {
+        composeRule.onAllNodes(
+          hasTestTag("txn_row") and hasAnyDescendant(hasText("¥5,432.00")),
+          useUnmergedTree = true,
+        ).fetchSemanticsNodes().isEmpty()
+      }
+      composeRule.onNodeWithTag("month_next").performClick()
       waitForTxnAmount("¥5,432.00")
       composeRule.onNodeWithTag("book_chip_all").performClick()
       waitForTxnAmount("¥5,432.00")

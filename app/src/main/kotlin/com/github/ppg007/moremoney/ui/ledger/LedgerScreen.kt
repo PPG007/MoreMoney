@@ -99,7 +99,7 @@ fun LedgerScreen(
           Column(modifier = Modifier.fillMaxWidth()) {
             HomeHero(
               ui = ui,
-              monthLabel = DateUtil.formatMonthCn(state.monthKey),
+              monthLabel = DateUtil.formatMonthCnWithYearIfNeeded(state.monthKey),
               books = state.books,
               selectedBookId = state.selectedBookId,
               onSelectBook = viewModel::selectBook,

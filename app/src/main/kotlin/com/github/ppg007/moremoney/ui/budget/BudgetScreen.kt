@@ -101,6 +101,9 @@ fun BudgetScreen(
         hidden = ui.hideAmount,
         onPrevious = viewModel::selectPreviousBook,
         onNext = viewModel::selectNextBook,
+        onPreviousPeriod = { viewModel.previousPeriod(book.bookId) },
+        onNextPeriod = { viewModel.nextPeriod(book.bookId) },
+        onResetPeriod = { viewModel.resetPeriod(book.bookId) },
         onClick = { editingBook = book },
         modifier = Modifier.padding(top = Spacing.x4),
       )
@@ -125,7 +128,8 @@ fun BudgetScreen(
     Text(
       text = "预算按账本设置，可选择年度、季度或月度周期，设置后自动重复，无需逐月重设。" +
         "每张卡片只展示该账本自身周期的进度，不做跨账本合并；有多个已设预算账本时可左右切换。" +
-        "每天可用 = 剩余 ÷ 当前周期剩余天数（含今天）。",
+        "卡片内可向后切换周期，提前查看未来周期的剩余额度。" +
+        "本期每天可用 = 剩余 ÷ 当前周期剩余天数（含今天），未来周期按整期天数计算。",
       style = MoreMoneyTextStyles.caption,
       color = colors.ink3,
       modifier = Modifier.padding(top = Spacing.x5, bottom = 120.dp),
@@ -174,6 +178,9 @@ private fun MainBudgetCard(
   hidden: Boolean,
   onPrevious: () -> Unit,
   onNext: () -> Unit,
+  onPreviousPeriod: () -> Unit,
+  onNextPeriod: () -> Unit,
+  onResetPeriod: () -> Unit,
   onClick: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
@@ -241,6 +248,56 @@ private fun MainBudgetCard(
           iconSize = 15,
         )
       }
+    }
+
+    Row(
+      modifier = Modifier.fillMaxWidth().padding(top = Spacing.x4),
+      verticalAlignment = Alignment.CenterVertically,
+    ) {
+      AppIconButton(
+        iconRes = R.drawable.ic_chevron_left,
+        contentDescription = "上一周期",
+        onClick = onPreviousPeriod,
+        enabled = book.periodOffset > 0,
+        modifier = Modifier.testTag("budget_period_prev"),
+        size = 30,
+        iconSize = 15,
+      )
+      Column(
+        modifier = Modifier.weight(1f),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+      ) {
+        Text(
+          text = book.periodLabel,
+          style = MoreMoneyTextStyles.row.copy(fontWeight = FontWeight.Bold),
+          color = colors.ink,
+          modifier = Modifier.testTag("budget_period_label"),
+        )
+        Text(
+          text = if (book.periodOffset == 0) "当前周期" else "回到本期",
+          style = MoreMoneyTextStyles.caption,
+          color = if (book.periodOffset == 0) colors.ink3 else colors.brandInk,
+          modifier =
+            if (book.periodOffset == 0) {
+              Modifier
+            } else {
+              Modifier
+                .clip(RoundedCornerShape(Radius.pill))
+                .clickable(onClick = onResetPeriod)
+                .testTag("budget_period_reset")
+                .padding(horizontal = 8.dp, vertical = 2.dp)
+            },
+        )
+      }
+      AppIconButton(
+        iconRes = R.drawable.ic_chevron_right,
+        contentDescription = "下一周期",
+        onClick = onNextPeriod,
+        modifier = Modifier.testTag("budget_period_next"),
+        size = 30,
+        iconSize = 15,
+      )
     }
 
     Row(

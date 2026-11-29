@@ -45,6 +45,32 @@ object BudgetCycleUtil {
   fun daysLeft(cycle: BudgetCycle, today: LocalDate = DateUtil.today()): Int =
     (ChronoUnit.DAYS.between(today, endOf(cycle, today)).toInt() + 1).coerceAtLeast(1)
 
+  /** 指定日期所在周期的完整天数。未来周期没有“剩余天数”，每天可用按整期天数折算。 */
+  fun daysIn(cycle: BudgetCycle, date: LocalDate = DateUtil.today()): Int =
+    (ChronoUnit.DAYS.between(startOf(cycle, date), endOf(cycle, date)).toInt() + 1).coerceAtLeast(1)
+
+  /** 按周期前后平移：月度 ±n 月、季度 ±3n 月、年度 ±n 年。 */
+  fun shift(cycle: BudgetCycle, date: LocalDate, periods: Int): LocalDate =
+    when (cycle) {
+      BudgetCycle.YEAR -> date.plusYears(periods.toLong())
+      BudgetCycle.QUARTER -> date.plusMonths(3L * periods)
+      BudgetCycle.MONTH -> date.plusMonths(periods.toLong())
+    }
+
+  /**
+   * 周期展示文案：同年省略年份（`12月` / `第4季度`），跨年补全年份（`2027年3月`）。
+   */
+  fun periodLabel(cycle: BudgetCycle, date: LocalDate, today: LocalDate = DateUtil.today()): String =
+    when (cycle) {
+      BudgetCycle.YEAR -> "${date.year}年"
+      BudgetCycle.QUARTER -> {
+        val quarter = (date.monthValue - 1) / 3 + 1
+        if (date.year == today.year) "第${quarter}季度" else "${date.year}年第${quarter}季度"
+      }
+      BudgetCycle.MONTH ->
+        if (date.year == today.year) "${date.monthValue}月" else "${date.year}年${date.monthValue}月"
+    }
+
   fun monthlyCents(cycle: BudgetCycle, amountCents: Long): Long =
     when (cycle) {
       BudgetCycle.MONTH -> amountCents

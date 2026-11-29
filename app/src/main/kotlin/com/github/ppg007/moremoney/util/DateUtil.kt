@@ -111,6 +111,16 @@ object DateUtil {
     return "${yearMonth.year}年${yearMonth.monthValue}月"
   }
 
+  /** 首页月份展示：本年 `11月`，跨年 `2027年1月`，避免切换到非本年月份时年份歧义。 */
+  fun formatMonthCnWithYearIfNeeded(monthKey: String, today: LocalDate = today()): String {
+    val yearMonth = parseMonthKey(monthKey)
+    return if (yearMonth.year == today.year) {
+      "${yearMonth.monthValue}月"
+    } else {
+      "${yearMonth.year}年${yearMonth.monthValue}月"
+    }
+  }
+
   fun formatDayCn(dayKey: String): String {
     val date = parseDayKey(dayKey)
     return "${date.monthValue}月${date.dayOfMonth}日 ${WEEK_NAMES[date.dayOfWeek.value % 7]}"
@@ -119,6 +129,16 @@ object DateUtil {
   fun formatShortDay(dayKey: String): String {
     val date = parseDayKey(dayKey)
     return "${date.monthValue}月${date.dayOfMonth}日"
+  }
+
+  /** 记账页日期选择器展示：同年 `3月5日`，跨年 `2027年3月5日`，避免未来记账年份歧义。 */
+  fun formatShortDayWithYear(dayKey: String, today: LocalDate = today()): String {
+    val date = parseDayKey(dayKey)
+    return if (date.year == today.year) {
+      "${date.monthValue}月${date.dayOfMonth}日"
+    } else {
+      "${date.year}年${date.monthValue}月${date.dayOfMonth}日"
+    }
   }
 
   fun weekdayName(date: LocalDate): String = WEEK_NAMES[date.dayOfWeek.value % 7]

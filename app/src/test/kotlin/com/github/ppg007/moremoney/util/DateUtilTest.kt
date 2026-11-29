@@ -15,6 +15,21 @@ class DateUtilTest {
   }
 
   @Test
+  fun formatsShortDayWithYearOnlyWhenCrossYear() {
+    val today = LocalDate.of(2026, 11, 29)
+    assertEquals("12月5日", DateUtil.formatShortDayWithYear("2026-12-05", today))
+    assertEquals("2027年1月5日", DateUtil.formatShortDayWithYear("2027-01-05", today))
+  }
+
+  @Test
+  fun formatsMonthWithYearOutsideCurrentYear() {
+    val today = LocalDate.of(2026, 11, 29)
+    assertEquals("11月", DateUtil.formatMonthCnWithYearIfNeeded("2026-11", today))
+    assertEquals("2025年12月", DateUtil.formatMonthCnWithYearIfNeeded("2025-12", today))
+    assertEquals("2027年1月", DateUtil.formatMonthCnWithYearIfNeeded("2027-01", today))
+  }
+
+  @Test
   fun computesDaysInMonthIncludingLeapYears() {
     assertEquals(28, DateUtil.daysInMonth(2026, 2))
     assertEquals(29, DateUtil.daysInMonth(2024, 2))

@@ -215,8 +215,7 @@ fun AddTxnScreen(
   if (showDatePicker) {
     AppDatePickerDialog(
       initial = DateUtil.parseDayKey(state.dayKey),
-      // 日期禁止未来。
-      maxDate = DateUtil.today(),
+      // 允许选择未来日期，提前记录计划支出。
       onConfirm = { date ->
         viewModel.setDay(DateUtil.dayKey(date))
         showDatePicker = false
@@ -382,7 +381,7 @@ private fun AddTxnForm(
   val colors = MoreMoneyTheme.colors
   MetaRow(
     bookName = state.books.firstOrNull { it.id == state.bookId }?.name ?: "选择账本",
-    dateText = DateUtil.formatShortDay(state.dayKey),
+    dateText = DateUtil.formatShortDayWithYear(state.dayKey),
     note = state.note,
     onBook = onBook,
     onDate = onDate,

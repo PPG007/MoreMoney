@@ -86,6 +86,36 @@ class BudgetCycleUtilTest {
   }
 
   @Test
+  fun shiftsByCycle() {
+    val today = LocalDate.of(2026, 11, 15)
+    assertEquals(today, BudgetCycleUtil.shift(BudgetCycle.MONTH, today, 0))
+    assertEquals(LocalDate.of(2026, 12, 15), BudgetCycleUtil.shift(BudgetCycle.MONTH, today, 1))
+    assertEquals(LocalDate.of(2027, 2, 15), BudgetCycleUtil.shift(BudgetCycle.QUARTER, today, 1))
+    assertEquals(LocalDate.of(2027, 11, 15), BudgetCycleUtil.shift(BudgetCycle.YEAR, today, 1))
+  }
+
+  @Test
+  fun daysInCoversWholePeriod() {
+    assertEquals(30, BudgetCycleUtil.daysIn(BudgetCycle.MONTH, LocalDate.of(2026, 11, 15)))
+    assertEquals(31, BudgetCycleUtil.daysIn(BudgetCycle.MONTH, LocalDate.of(2026, 12, 15)))
+    assertEquals(90, BudgetCycleUtil.daysIn(BudgetCycle.QUARTER, LocalDate.of(2027, 2, 10)))
+    assertEquals(365, BudgetCycleUtil.daysIn(BudgetCycle.YEAR, LocalDate.of(2026, 6, 1)))
+    assertEquals(366, BudgetCycleUtil.daysIn(BudgetCycle.YEAR, LocalDate.of(2028, 6, 1)))
+  }
+
+  @Test
+  fun periodLabelsOmitCurrentYear() {
+    val today = LocalDate.of(2026, 11, 15)
+    assertEquals("11月", BudgetCycleUtil.periodLabel(BudgetCycle.MONTH, today, today))
+    assertEquals("12月", BudgetCycleUtil.periodLabel(BudgetCycle.MONTH, LocalDate.of(2026, 12, 1), today))
+    assertEquals("2027年2月", BudgetCycleUtil.periodLabel(BudgetCycle.MONTH, LocalDate.of(2027, 2, 1), today))
+    assertEquals("第4季度", BudgetCycleUtil.periodLabel(BudgetCycle.QUARTER, today, today))
+    assertEquals("2027年第1季度", BudgetCycleUtil.periodLabel(BudgetCycle.QUARTER, LocalDate.of(2027, 2, 1), today))
+    assertEquals("2026年", BudgetCycleUtil.periodLabel(BudgetCycle.YEAR, today, today))
+    assertEquals("2027年", BudgetCycleUtil.periodLabel(BudgetCycle.YEAR, LocalDate.of(2027, 2, 1), today))
+  }
+
+  @Test
   fun labelsAreStable() {
     assertEquals("年度预算", BudgetCycleUtil.label(BudgetCycle.YEAR))
     assertEquals("季度预算", BudgetCycleUtil.label(BudgetCycle.QUARTER))

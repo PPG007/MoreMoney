@@ -103,7 +103,7 @@ fun SecondaryButton(
   }
 }
 
-/** 34×34 圆形图标按钮；热区 44dp。 */
+/** 34×34 圆形图标按钮；热区 44dp。禁用时不可点击并降低对比度。 */
 @Composable
 fun AppIconButton(
   iconRes: Int,
@@ -115,13 +115,14 @@ fun AppIconButton(
   borderColor: Color? = null,
   size: Int = 34,
   iconSize: Int = 17,
+  enabled: Boolean = true,
 ) {
   val colors = MoreMoneyTheme.colors
   Box(
     modifier =
       modifier
         .defaultMinSize(minWidth = 44.dp, minHeight = 44.dp)
-        .clickable(onClick = onClick),
+        .clickable(enabled = enabled, onClick = onClick),
     contentAlignment = Alignment.Center,
   ) {
     Box(
@@ -136,7 +137,7 @@ fun AppIconButton(
       Icon(
         painter = painterResource(iconRes),
         contentDescription = contentDescription,
-        tint = tint ?: colors.ink,
+        tint = tint ?: if (enabled) colors.ink else colors.ink3.copy(alpha = 0.45f),
         modifier = Modifier.size(iconSize.dp),
       )
     }

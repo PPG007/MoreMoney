@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 data class BudgetUiState(
@@ -26,9 +27,12 @@ data class BudgetUiState(
     get() = budgeted.getOrNull(selectedIndex)
 }
 
-/** 预算页数据：每账本按自身周期展示；预算卡可左右切换已设置预算的账本。 */
+/** 预算页数据：每账本按自身周期展示；预算卡可左右切换账本、前后切换周期。 */
 class BudgetViewModel(private val container: AppContainer) : ViewModel() {
   private val selectedBookId = MutableStateFlow<String?>(null)
+
+  /** 各账本当前查看的周期偏移：0 = 本期，>0 = 未来第 n 期。 */
+  private val periodOffsets = MutableStateFlow<Map<String, Int>>(emptyMap())
 
   private val data =
     combine(
@@ -38,9 +42,9 @@ class BudgetViewModel(private val container: AppContainer) : ViewModel() {
     ) { _, _, _ -> Unit }
 
   val state: StateFlow<BudgetUiState> =
-    combine(data, selectedBookId) { _, selectedId -> selectedId }
-      .map { selectedId ->
-        val overview = container.budgetService.getOverview()
+    combine(data, selectedBookId, periodOffsets) { _, selectedId, offsets -> selectedId to offsets }
+      .map { (selectedId, offsets) ->
+        val overview = container.budgetService.getOverview(periodOffsets = offsets)
         val index = overview.budgeted.indexOfFirst { it.bookId == selectedId }
         BudgetUiState(
           loading = false,
@@ -64,6 +68,27 @@ class BudgetViewModel(private val container: AppContainer) : ViewModel() {
     val size = current.budgeted.size
     val next = (current.selectedIndex + delta + size) % size
     selectedBookId.value = current.budgeted[next].bookId
+  }
+
+  fun previousPeriod(bookId: String) = shiftPeriod(bookId, -1)
+
+  fun nextPeriod(bookId: String) = shiftPeriod(bookId, 1)
+
+  fun resetPeriod(bookId: String) {
+    periodOffsets.update { it - bookId }
+  }
+
+  private fun shiftPeriod(bookId: String, delta: Int) {
+    periodOffsets.update { current ->
+      val old = current[bookId] ?: 0
+      val next = (old + delta).coerceIn(0, MAX_PERIOD_OFFSET)
+      if (next == old) current else current + (bookId to next)
+    }
+  }
+
+  private companion object {
+    /** 最多回看/预览 120 个周期，避免状态无限增长。 */
+    const val MAX_PERIOD_OFFSET = 120
   }
 
   fun setBudget(bookId: String, cycle: BudgetCycle, cents: Long) {

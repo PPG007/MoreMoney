@@ -86,7 +86,8 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
     viewModelScope.launch {
       container.ui.savedTxn.collect {
         val saved = container.ui.consumeSavedTxn() ?: return@collect
-        monthKey.value = saved.dayKey.take(7)
+        // 只跟随账本，不改变当前查看的月份：记账选到其他月份（尤其是未来）时，
+        // 返回首页后仍停留在原来的月份，避免被新流水带着跳走。
         selectedBook.value = saved.bookId
       }
     }

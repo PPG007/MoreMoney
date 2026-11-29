@@ -90,6 +90,43 @@ class BudgetServiceTest {
     }
 
   @Test
+  fun futureMonthUsesShiftedSpendingAndFullPeriodDays() =
+    runBlocking {
+      insertTxn("t_nov", "book_daily", "2026-11-10", 3_000)
+      insertTxn("t_dec", "book_daily", "2026-12-05", 20_000)
+      insertTxn("t_jan", "book_daily", "2027-01-05", 50_000)
+      budgetRepository.upsert("book_daily", BudgetCycle.MONTH, 100_000)
+
+      val overview = service.getOverview(LocalDate.of(2026, 11, 15), mapOf("book_daily" to 1))
+      val december = overview.budgeted.single { it.bookId == "book_daily" }
+
+      assertEquals(1, december.periodOffset)
+      assertEquals("12月", december.periodLabel)
+      assertEquals(20_000L, december.spentCents)
+      assertEquals(80_000L, december.remainingCents)
+      assertEquals(0.2f, december.percent, 0.0001f)
+      // 未来周期按整月 31 天：80_000 / 31 = 2580。
+      assertEquals(2_580L, december.perDayCents)
+    }
+
+  @Test
+  fun futureQuarterUsesFullQuarterDays() =
+    runBlocking {
+      insertTxn("t_q4", "book_travel", "2026-11-12", 5_000)
+      insertTxn("t_q1", "book_travel", "2027-02-10", 10_000)
+      budgetRepository.upsert("book_travel", BudgetCycle.QUARTER, 90_000)
+
+      val overview = service.getOverview(LocalDate.of(2026, 11, 15), mapOf("book_travel" to 1))
+      val q1 = overview.budgeted.single { it.bookId == "book_travel" }
+
+      assertEquals("2027年第1季度", q1.periodLabel)
+      assertEquals(10_000L, q1.spentCents)
+      assertEquals(80_000L, q1.remainingCents)
+      // 2027 Q1 共 90 天：80_000 / 90 = 888。
+      assertEquals(888L, q1.perDayCents)
+    }
+
+  @Test
   fun fallsBackToFirstBudgetedWhenDefaultBookHasNoBudget() =
     runBlocking {
       budgetRepository.upsert("book_travel", BudgetCycle.QUARTER, 30_000)
