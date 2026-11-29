@@ -598,14 +598,14 @@ fun showSnack(message: String, action: SnackAction? = null, durationMs: Long = 5
 | T07.1 | `AddTxn` 路由参数、`AddTxnViewModel`、表单校验、未保存返回确认 | 返回有确认 |
 | T07.2 | 金额行 + `CalcKeypad`：复用 T04 引擎，预览文案、非法态、长按退格清空 | 17 个表达式用例在 UI 可用 |
 | T07.3 | `CategoryPicker`：常用最多 8 个 + 分组网格、选中态、图标 52dp | 与 `03-add-light.png` 对齐 |
-| T07.4 | `SelectorRow`：账本/日期；日期禁止未来 | 选择器行为正确 |
-| T07.5 | 备注展开、保存、编辑回填、删除（软删 + 撤销）；保存后返回首页并自动切到该笔流水的账本与月份 | 新增后即使首页原在别的账本/月份，也能立即看到该笔记录 |
+| T07.4 | `SelectorRow`：账本/日期；日期允许选择未来（提前记录计划支出） | 选择器行为正确 |
+| T07.5 | 备注展开、保存、编辑回填、删除（软删 + 撤销）；保存后返回首页，只跟随该笔流水的账本，不改变当前查看的月份 | 记账选到其他月份后，首页仍停留在原来的月份 |
 | T07.6 | 测试与截图：金额、备注、深色 | 截图归档 |
 
 **关键行为：**
 
 - 金额存储为 `Long` 分；保存前调用 `CalcEngine.evaluate()`，失败提示。
-- 日期用 `LocalDate` + 主题化的 `AppDatePickerDialog`（Material3，`ui/components/base/DatePickers.kt`），`end = 今天`。
+- 日期用 `LocalDate` + 主题化的 `AppDatePickerDialog`（Material3，`ui/components/base/DatePickers.kt`），不限制未来日期；跨年日期在日期选择器中补全年份显示。
 - 账本默认优先级：路由参数 > `SettingsService.defaultBookId` > 数据库默认账本。
 - 编辑模式：回填账本/分类/日期/金额/备注；保存走 `update`。
 - 删除：`softDelete` + Snackbar 撤销（T23 提供通用 Snackbar）。
@@ -705,8 +705,8 @@ fun showSnack(message: String, action: SnackAction? = null, durationMs: Long = 5
 | 子任务 | 内容与产出 | 验收 |
 |---|---|---|
 | T12.1 | `BudgetService` + `BudgetCycleUtil`：每账本单周期、周期区间、月折算、合计、已用、剩余、每天可用、超支 | 手工计算一致 |
-| T12.2 | `BudgetScreen`：去掉顶部合计摘要与月份切换；单张预算卡左右切换已设预算账本 | 无月份切换、无跨账本合计；默认账本有预算时优先展示 |
-| T12.3 | `MainBudgetCard` + `RingProgress`（116dp，stroke 11）；卡片标注年度/季度/月度预算 | 环百分比正确 |
+| T12.2 | `BudgetScreen`：去掉顶部合计摘要与月份切换；单张预算卡左右切换已设预算账本，卡片内可向后切换周期查看未来周期 | 无跨账本合计；默认账本有预算时优先展示；可回到本期 |
+| T12.3 | `MainBudgetCard` + `RingProgress`（116dp，stroke 11）；卡片标注年度/季度/月度预算与所查看周期 | 环百分比正确；未来周期显示对应已用/剩余 |
 | T12.4 | `BudgetBookRow`、`UnsetBudgetCard`、空状态；每行展示账本自身周期 | 无预算/未设置态 |
 | T12.5 | `BudgetEditDialog`：选择年/季/月周期 + 金额，设置/清空；切换周期即时折算 | 写入后即时刷新 |
 | T12.6 | 隐藏金额与迁移测试 | 进度/数字一起隐藏；v2 按月预算正确迁移 |
@@ -715,11 +715,12 @@ fun showSnack(message: String, action: SnackAction? = null, durationMs: Long = 5
 
 - 一个账本只能设置年、季、月其中一个周期，不能同时设置多个；
 - 设置后自动按周期重复，切换月份/季度/年份无需重设；
-- 各账本按自身周期统计当前周期已用与剩余（年度看本年、季度看本季、月度看本月）；
+- 各账本按自身周期统计所查看周期（默认本期）的已用与剩余（年度看本年、季度看本季、月度看本月）；
+- 预算卡内可向后切换周期，提前查看未来周期的剩余额度，并支持一键回到本期；
 - 不做跨账本合并计算，页面不显示“预算合计 / 已用 / 剩余”三列摘要；
 - 多个账本已设预算时，预算卡支持左右切换；默认账本有预算则优先展示，否则展示第一个已设预算账本；
 - 未设预算的账本单独列入“待设置预算”；
-- 每天可用 = `max(0, 剩余) / 当前周期剩余天数`（含今天）；
+- 本期每天可用 = `max(0, 剩余) / 当前周期剩余天数`（含今天）；未来周期按整期天数折算；
 - 超支：剩余为负、环变红；
 - 隐藏金额：金额、进度填充、百分比一起隐藏，轨道保留。
 
