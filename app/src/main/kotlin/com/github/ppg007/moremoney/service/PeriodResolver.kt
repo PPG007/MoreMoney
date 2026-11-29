@@ -89,17 +89,6 @@ object PeriodResolver {
     return "${date.monthValue}月${date.dayOfMonth}日"
   }
 
-  /** 月份剩余天数（含今天）；跨月/未来月份返回整月天数。 */
-  fun daysLeftInMonth(monthKey: String, today: LocalDate = DateUtil.today()): Int {
-    val yearMonth = DateUtil.parseMonthKey(monthKey)
-    val totalDays = yearMonth.lengthOfMonth()
-    return if (today.year == yearMonth.year && today.monthValue == yearMonth.monthValue) {
-      (totalDays - today.dayOfMonth + 1).coerceAtLeast(1)
-    } else {
-      totalDays
-    }
-  }
-
   private fun dayRange(date: LocalDate, zone: ZoneId, label: String): PeriodRange =
     PeriodRange(
       startMs = date.atStartOfDay(zone).toInstant().toEpochMilli(),

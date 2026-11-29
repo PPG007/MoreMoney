@@ -134,6 +134,28 @@ class MainScreenSmokeTest {
     }
 
   @Test
+  fun annualBudgetShowsCycleTotalWithoutMonthlyAverage() =
+    runBlocking {
+      val app = ApplicationProvider.getApplicationContext<MoreMoneyApp>()
+      app.container.db.txnDao().deleteAll()
+      app.container.budgetRepository.upsert("book_daily", BudgetCycle.YEAR, 300_000)
+
+      composeRule.waitUntil(10_000) {
+        composeRule.onAllNodesWithTag("fab_add").fetchSemanticsNodes().isNotEmpty()
+      }
+      composeRule.waitUntil(5_000) {
+        composeRule.onAllNodesWithText("本年支出").fetchSemanticsNodes().isNotEmpty()
+      }
+      // 年预算 3000 原样展示，并明确标注为年度预算，不出现 250/月的平均月预算。
+      composeRule.onNodeWithText("本年支出").assertIsDisplayed()
+      composeRule.onNodeWithText("年度预算").assertIsDisplayed()
+      composeRule.waitUntil(5_000) {
+        composeRule.onAllNodesWithText("¥3,000.00").fetchSemanticsNodes().isNotEmpty()
+      }
+      assertTrue(composeRule.onAllNodesWithText("¥250.00").fetchSemanticsNodes().isEmpty())
+    }
+
+  @Test
   fun budgetCardNavigatesToFuturePeriod() {
     runBlocking {
       val container = ApplicationProvider.getApplicationContext<MoreMoneyApp>().container

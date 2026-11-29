@@ -19,7 +19,6 @@ data class BudgetBookView(
   val spentCents: Long = 0,
   val remainingCents: Long = 0,
   val percent: Float = 0f,
-  val perDayCents: Long = 0,
   /** 相对当前周期的偏移：0 = 本期，1 = 下一期，以此类推。 */
   val periodOffset: Int = 0,
   /** 所展示周期的文案，如“12月”“2027年第1季度”。 */
@@ -35,11 +34,11 @@ data class BudgetOverview(
 /**
  * 预算口径：
  * - 一个账本只有一条预算配置（周期 + 金额），设置后自动按周期重复；
- * - 每个账本按自己的周期展示指定周期（默认当前周期）的已用与剩余（年度看本年、季度看本季、月度看本月）；
- * - 可通过 [periodOffsets] 查看未来周期的剩余额度，未来周期按整期天数折算每天可用；
+ * - 每个账本按自己的周期展示指定周期（默认当前周期）的总预算、已用与剩余（年度看本年、季度看本季、月度看本月）；
+ * - 可通过 [periodOffsets] 查看未来周期的已用与剩余额度；
  * - 不做跨账本合并计算；默认账本有预算时排在预算卡首位；
  * - 未设置预算的账本单独展示；
- * - 本期每天可用 = max(0, 剩余) / 当前周期剩余天数（含今天）。
+ * - 不折算月均/日均金额，只展示周期总预算与进度。
  */
 class BudgetService(
   private val bookRepository: BookRepository,
@@ -86,14 +85,6 @@ class BudgetService(
     val range = BudgetCycleUtil.range(budget.cycle, anchor)
     val spent = statsService.sum(bookFilter(book.id, range.startMs, range.endMs))
     val remaining = budget.amountCents - spent
-    val perDay =
-      remaining.coerceAtLeast(0) /
-        if (periodOffset == 0) {
-          BudgetCycleUtil.daysLeft(budget.cycle, anchor)
-        } else {
-          // 未来周期尚未开始，按整期天数折算，避免借用“今天到期末”的天数。
-          BudgetCycleUtil.daysIn(budget.cycle, anchor)
-        }
     return BudgetBookView(
       bookId = book.id,
       name = book.name,
@@ -104,7 +95,6 @@ class BudgetService(
       spentCents = spent,
       remainingCents = remaining,
       percent = if (budget.amountCents > 0) spent.toFloat() / budget.amountCents else 0f,
-      perDayCents = perDay,
       periodOffset = periodOffset,
       periodLabel = BudgetCycleUtil.periodLabel(budget.cycle, anchor, today),
     )

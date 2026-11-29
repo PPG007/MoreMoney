@@ -29,7 +29,7 @@ import com.github.ppg007.moremoney.util.MoneyUtil
 
 /**
  * 设置/清空账本预算。一个账本只能选择年、季、月其中一个周期；
- * 金额以元输入，转换为整数分保存，其他周期金额自动折算。
+ * 金额以元输入并转换为整数分保存，金额即该周期的总预算，不做跨周期折算。
  */
 @Composable
 fun BudgetEditDialog(
@@ -50,20 +50,7 @@ fun BudgetEditDialog(
     mutableStateOf(if (currentCents > 0) MoneyUtil.formatYuan(currentCents).replace("−", "") else "")
   }
   var error by remember(bookName, currentCycle, visible) { mutableStateOf("") }
-  val parsedCents = MoneyUtil.parseYuanToCents(text)
-  val hint =
-    if (parsedCents == null || parsedCents <= 0) {
-      "${BudgetCycleUtil.repeatLabel(cycle)}自动重复"
-    } else {
-      when (cycle) {
-        BudgetCycle.YEAR ->
-          "每年自动重复 · 折合每月 ${MoneyUtil.formatCents(BudgetCycleUtil.monthlyCents(cycle, parsedCents))}"
-        BudgetCycle.QUARTER ->
-          "每季度自动重复 · 折合每月 ${MoneyUtil.formatCents(BudgetCycleUtil.monthlyCents(cycle, parsedCents))}"
-        BudgetCycle.MONTH ->
-          "每月自动重复 · 折合每年 ${MoneyUtil.formatCents(BudgetCycleUtil.yearlyCents(cycle, parsedCents))}"
-      }
-    }
+  val hint = "${BudgetCycleUtil.repeatLabel(cycle)}自动重复"
 
   AlertDialog(
     onDismissRequest = onDismiss,
@@ -86,14 +73,8 @@ fun BudgetEditDialog(
           options = listOf("年度", "季度", "月度"),
           selectedIndex = BudgetCycle.entries.indexOf(cycle),
           onSelect = { index ->
-            val next = BudgetCycle.entries[index]
-            if (next != cycle) {
-              val cents = MoneyUtil.parseYuanToCents(text)
-              if (cents != null && cents > 0) {
-                text = MoneyUtil.formatYuan(BudgetCycleUtil.convert(cents, cycle, next))
-              }
-              cycle = next
-            }
+            // 切换周期不自动换算金额，金额始终表示所选周期的总预算。
+            cycle = BudgetCycle.entries[index]
           },
         )
         AppTextField(

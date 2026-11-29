@@ -108,10 +108,11 @@ fun LedgerScreen(
               onNextMonth = { viewModel.changeMonth(1) },
             )
             SummaryCard(
+              label = state.summaryLabel,
               spentCents = state.spentCents,
               budgetCents = state.budgetCents,
-              hasBudget = state.hasBudget,
-              perDayCents = state.perDayCents,
+              budgetLabel = state.budgetLabel,
+              budgetMode = state.budgetMode,
               hidden = ui.hideAmount,
               onGoBudget = onGoBudget,
               modifier =

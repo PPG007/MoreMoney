@@ -7,11 +7,10 @@ import java.time.LocalDate
 
 class BudgetCycleUtilTest {
   @Test
-  fun monthRangeAndDaysLeft() {
+  fun monthRangeBoundaries() {
     val today = LocalDate.of(2026, 11, 15)
     assertEquals(LocalDate.of(2026, 11, 1), BudgetCycleUtil.startOf(BudgetCycle.MONTH, today))
     assertEquals(LocalDate.of(2026, 11, 30), BudgetCycleUtil.endOf(BudgetCycle.MONTH, today))
-    assertEquals(16, BudgetCycleUtil.daysLeft(BudgetCycle.MONTH, today))
   }
 
   @Test
@@ -19,7 +18,6 @@ class BudgetCycleUtilTest {
     val today = LocalDate.of(2026, 8, 15)
     assertEquals(LocalDate.of(2026, 7, 1), BudgetCycleUtil.startOf(BudgetCycle.QUARTER, today))
     assertEquals(LocalDate.of(2026, 9, 30), BudgetCycleUtil.endOf(BudgetCycle.QUARTER, today))
-    assertEquals(47, BudgetCycleUtil.daysLeft(BudgetCycle.QUARTER, today))
   }
 
   @Test
@@ -43,46 +41,10 @@ class BudgetCycleUtilTest {
   }
 
   @Test
-  fun yearRangeAndDaysLeft() {
+  fun yearRangeBoundaries() {
     val today = LocalDate.of(2026, 8, 15)
     assertEquals(LocalDate.of(2026, 1, 1), BudgetCycleUtil.startOf(BudgetCycle.YEAR, today))
     assertEquals(LocalDate.of(2026, 12, 31), BudgetCycleUtil.endOf(BudgetCycle.YEAR, today))
-    assertEquals(139, BudgetCycleUtil.daysLeft(BudgetCycle.YEAR, today))
-  }
-
-  @Test
-  fun convertsBetweenCycles() {
-    assertEquals(100_000L, BudgetCycleUtil.monthlyCents(BudgetCycle.MONTH, 100_000))
-    assertEquals(300_000L, BudgetCycleUtil.quarterlyCents(BudgetCycle.MONTH, 100_000))
-    assertEquals(1_200_000L, BudgetCycleUtil.yearlyCents(BudgetCycle.MONTH, 100_000))
-
-    assertEquals(100_000L, BudgetCycleUtil.monthlyCents(BudgetCycle.QUARTER, 300_000))
-    assertEquals(300_000L, BudgetCycleUtil.quarterlyCents(BudgetCycle.QUARTER, 300_000))
-    assertEquals(1_200_000L, BudgetCycleUtil.yearlyCents(BudgetCycle.QUARTER, 300_000))
-
-    assertEquals(100_000L, BudgetCycleUtil.monthlyCents(BudgetCycle.YEAR, 1_200_000))
-    assertEquals(300_000L, BudgetCycleUtil.quarterlyCents(BudgetCycle.YEAR, 1_200_000))
-    assertEquals(1_200_000L, BudgetCycleUtil.yearlyCents(BudgetCycle.YEAR, 1_200_000))
-  }
-
-  @Test
-  fun convertsAmountWhenSwitchingCycle() {
-    assertEquals(1_200_000L, BudgetCycleUtil.convert(100_000, BudgetCycle.MONTH, BudgetCycle.YEAR))
-    assertEquals(300_000L, BudgetCycleUtil.convert(100_000, BudgetCycle.MONTH, BudgetCycle.QUARTER))
-    assertEquals(100_000L, BudgetCycleUtil.convert(1_200_000, BudgetCycle.YEAR, BudgetCycle.MONTH))
-    assertEquals(300_000L, BudgetCycleUtil.convert(1_200_000, BudgetCycle.YEAR, BudgetCycle.QUARTER))
-    assertEquals(1_200_000L, BudgetCycleUtil.convert(300_000, BudgetCycle.QUARTER, BudgetCycle.YEAR))
-    assertEquals(100_000L, BudgetCycleUtil.convert(300_000, BudgetCycle.QUARTER, BudgetCycle.MONTH))
-  }
-
-  @Test
-  fun dividesWithHalfUpRounding() {
-    // 100_000 / 12 = 8333.33 → 8333；100_000 / 4 = 25000。
-    assertEquals(8_333L, BudgetCycleUtil.monthlyCents(BudgetCycle.YEAR, 100_000))
-    assertEquals(25_000L, BudgetCycleUtil.quarterlyCents(BudgetCycle.YEAR, 100_000))
-    // 100 / 3 = 33.33 → 33；101 / 3 = 33.67 → 34。
-    assertEquals(33L, BudgetCycleUtil.monthlyCents(BudgetCycle.QUARTER, 100))
-    assertEquals(34L, BudgetCycleUtil.monthlyCents(BudgetCycle.QUARTER, 101))
   }
 
   @Test
@@ -92,15 +54,6 @@ class BudgetCycleUtilTest {
     assertEquals(LocalDate.of(2026, 12, 15), BudgetCycleUtil.shift(BudgetCycle.MONTH, today, 1))
     assertEquals(LocalDate.of(2027, 2, 15), BudgetCycleUtil.shift(BudgetCycle.QUARTER, today, 1))
     assertEquals(LocalDate.of(2027, 11, 15), BudgetCycleUtil.shift(BudgetCycle.YEAR, today, 1))
-  }
-
-  @Test
-  fun daysInCoversWholePeriod() {
-    assertEquals(30, BudgetCycleUtil.daysIn(BudgetCycle.MONTH, LocalDate.of(2026, 11, 15)))
-    assertEquals(31, BudgetCycleUtil.daysIn(BudgetCycle.MONTH, LocalDate.of(2026, 12, 15)))
-    assertEquals(90, BudgetCycleUtil.daysIn(BudgetCycle.QUARTER, LocalDate.of(2027, 2, 10)))
-    assertEquals(365, BudgetCycleUtil.daysIn(BudgetCycle.YEAR, LocalDate.of(2026, 6, 1)))
-    assertEquals(366, BudgetCycleUtil.daysIn(BudgetCycle.YEAR, LocalDate.of(2028, 6, 1)))
   }
 
   @Test

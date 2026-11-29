@@ -5,13 +5,12 @@ import com.github.ppg007.moremoney.util.DateRange
 import com.github.ppg007.moremoney.util.DateUtil
 import java.time.LocalDate
 import java.time.LocalTime
-import java.time.temporal.ChronoUnit
 
 /**
- * 预算周期计算与金额折算。
+ * 预算周期计算与展示文案。
  *
- * 一个账本只保存一个“周期 + 金额”，其他周期由这里自动折算：
- * 年度 = 月度 × 12，季度 = 月度 × 3；反向折算按整数分四舍五入。
+ * 一个账本只保存一个“周期 + 金额”，金额就是该周期的总预算；
+ * 不做月均/日均或跨周期折算，避免出现平均月预算、平均日预算这类派生值。
  */
 object BudgetCycleUtil {
   fun startOf(cycle: BudgetCycle, today: LocalDate = DateUtil.today()): LocalDate =
@@ -41,14 +40,6 @@ object BudgetCycleUtil {
     )
   }
 
-  /** 当前周期剩余天数（含今天），至少 1。 */
-  fun daysLeft(cycle: BudgetCycle, today: LocalDate = DateUtil.today()): Int =
-    (ChronoUnit.DAYS.between(today, endOf(cycle, today)).toInt() + 1).coerceAtLeast(1)
-
-  /** 指定日期所在周期的完整天数。未来周期没有“剩余天数”，每天可用按整期天数折算。 */
-  fun daysIn(cycle: BudgetCycle, date: LocalDate = DateUtil.today()): Int =
-    (ChronoUnit.DAYS.between(startOf(cycle, date), endOf(cycle, date)).toInt() + 1).coerceAtLeast(1)
-
   /** 按周期前后平移：月度 ±n 月、季度 ±3n 月、年度 ±n 年。 */
   fun shift(cycle: BudgetCycle, date: LocalDate, periods: Int): LocalDate =
     when (cycle) {
@@ -71,35 +62,6 @@ object BudgetCycleUtil {
         if (date.year == today.year) "${date.monthValue}月" else "${date.year}年${date.monthValue}月"
     }
 
-  fun monthlyCents(cycle: BudgetCycle, amountCents: Long): Long =
-    when (cycle) {
-      BudgetCycle.MONTH -> amountCents
-      BudgetCycle.QUARTER -> divideRoundHalfUp(amountCents, 3)
-      BudgetCycle.YEAR -> divideRoundHalfUp(amountCents, 12)
-    }
-
-  fun quarterlyCents(cycle: BudgetCycle, amountCents: Long): Long =
-    when (cycle) {
-      BudgetCycle.MONTH -> amountCents * 3
-      BudgetCycle.QUARTER -> amountCents
-      BudgetCycle.YEAR -> divideRoundHalfUp(amountCents, 4)
-    }
-
-  fun yearlyCents(cycle: BudgetCycle, amountCents: Long): Long =
-    when (cycle) {
-      BudgetCycle.MONTH -> amountCents * 12
-      BudgetCycle.QUARTER -> amountCents * 4
-      BudgetCycle.YEAR -> amountCents
-    }
-
-  /** 把某周期的金额换算为目标周期的等价金额。 */
-  fun convert(amountCents: Long, from: BudgetCycle, to: BudgetCycle): Long =
-    when (to) {
-      BudgetCycle.MONTH -> monthlyCents(from, amountCents)
-      BudgetCycle.QUARTER -> quarterlyCents(from, amountCents)
-      BudgetCycle.YEAR -> yearlyCents(from, amountCents)
-    }
-
   fun label(cycle: BudgetCycle): String =
     when (cycle) {
       BudgetCycle.YEAR -> "年度预算"
@@ -120,7 +82,4 @@ object BudgetCycleUtil {
       BudgetCycle.QUARTER -> "每季度"
       BudgetCycle.MONTH -> "每月"
     }
-
-  private fun divideRoundHalfUp(value: Long, divisor: Long): Long =
-    (value + divisor / 2) / divisor
 }

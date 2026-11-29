@@ -21,7 +21,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import java.time.LocalDate
 
-/** 预算周期口径：各账本按自身周期统计，顶部合计按月折算。 */
+/** 预算周期口径：各账本按自身周期统计，金额保持设定值，不做跨周期折算。 */
 @RunWith(AndroidJUnit4::class)
 class BudgetServiceTest {
   private lateinit var db: MoreMoneyDatabase
@@ -76,7 +76,6 @@ class BudgetServiceTest {
       assertEquals(120_000L, daily.budgetCents)
       assertEquals(6_000L, daily.spentCents)
       assertEquals(114_000L, daily.remainingCents)
-      assertEquals(2_425L, daily.perDayCents)
 
       // 季度预算：当前季度为 2026 Q4，只统计 10–12 月。
       val travel = overview.budgeted.first { it.bookId == "book_travel" }
@@ -90,7 +89,7 @@ class BudgetServiceTest {
     }
 
   @Test
-  fun futureMonthUsesShiftedSpendingAndFullPeriodDays() =
+  fun futureMonthUsesShiftedSpending() =
     runBlocking {
       insertTxn("t_nov", "book_daily", "2026-11-10", 3_000)
       insertTxn("t_dec", "book_daily", "2026-12-05", 20_000)
@@ -105,12 +104,10 @@ class BudgetServiceTest {
       assertEquals(20_000L, december.spentCents)
       assertEquals(80_000L, december.remainingCents)
       assertEquals(0.2f, december.percent, 0.0001f)
-      // 未来周期按整月 31 天：80_000 / 31 = 2580。
-      assertEquals(2_580L, december.perDayCents)
     }
 
   @Test
-  fun futureQuarterUsesFullQuarterDays() =
+  fun futureQuarterUsesShiftedSpending() =
     runBlocking {
       insertTxn("t_q4", "book_travel", "2026-11-12", 5_000)
       insertTxn("t_q1", "book_travel", "2027-02-10", 10_000)
@@ -122,8 +119,6 @@ class BudgetServiceTest {
       assertEquals("2027年第1季度", q1.periodLabel)
       assertEquals(10_000L, q1.spentCents)
       assertEquals(80_000L, q1.remainingCents)
-      // 2027 Q1 共 90 天：80_000 / 90 = 888。
-      assertEquals(888L, q1.perDayCents)
     }
 
   @Test

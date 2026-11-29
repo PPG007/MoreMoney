@@ -127,9 +127,8 @@ fun BudgetScreen(
 
     Text(
       text = "预算按账本设置，可选择年度、季度或月度周期，设置后自动重复，无需逐月重设。" +
-        "每张卡片只展示该账本自身周期的进度，不做跨账本合并；有多个已设预算账本时可左右切换。" +
-        "卡片内可向后切换周期，提前查看未来周期的剩余额度。" +
-        "本期每天可用 = 剩余 ÷ 当前周期剩余天数（含今天），未来周期按整期天数计算。",
+        "每张卡片只展示该账本自身周期的总预算、已用与剩余，不做跨账本合并；有多个已设预算账本时可左右切换。" +
+        "卡片内可向后切换周期，提前查看未来周期的剩余额度。",
       style = MoreMoneyTextStyles.caption,
       color = colors.ink3,
       modifier = Modifier.padding(top = Spacing.x5, bottom = 120.dp),
@@ -329,24 +328,6 @@ private fun MainBudgetCard(
       }
     }
 
-    Row(
-      modifier =
-        Modifier
-          .padding(top = Spacing.x4)
-          .fillMaxWidth()
-          .clip(RoundedCornerShape(11.dp))
-          .background(colors.brandWash)
-          .padding(horizontal = 11.dp, vertical = 9.dp),
-      verticalAlignment = Alignment.CenterVertically,
-    ) {
-      Text(text = "每天可用", style = MoreMoneyTextStyles.caption, color = colors.ink2, modifier = Modifier.weight(1f))
-      MoneyText(
-        cents = book.perDayCents,
-        hidden = hidden,
-        tone = MoneyTone.BrandInk,
-        style = MoreMoneyTextStyles.settingsTitle.copy(fontWeight = FontWeight.Bold),
-      )
-    }
   }
 }
 

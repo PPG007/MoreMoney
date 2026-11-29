@@ -22,6 +22,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.github.ppg007.moremoney.ui.common.BudgetSummaryMode
 import com.github.ppg007.moremoney.ui.components.base.MoneyText
 import com.github.ppg007.moremoney.ui.components.base.MoneyTone
 import com.github.ppg007.moremoney.ui.theme.MoreMoneyTextStyles
@@ -30,18 +31,24 @@ import com.github.ppg007.moremoney.ui.theme.Radius
 import com.github.ppg007.moremoney.ui.theme.Spacing
 import com.github.ppg007.moremoney.ui.theme.withAlpha
 
-/** 首页摘要卡：本月支出、预算进度、预算/每天可用/剩余。 */
+/**
+ * 首页摘要卡：按所选账本的预算周期展示支出、预算进度与剩余。
+ *
+ * 单账本有预算时展示该周期总预算，不折算月均/日均；全账本视图提示预算按账本设置。
+ */
 @Composable
 fun SummaryCard(
+  label: String,
   spentCents: Long,
   budgetCents: Long,
-  hasBudget: Boolean,
-  perDayCents: Long,
+  budgetLabel: String,
+  budgetMode: BudgetSummaryMode,
   hidden: Boolean,
   onGoBudget: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
   val colors = MoreMoneyTheme.colors
+  val hasBudget = budgetMode == BudgetSummaryMode.CYCLE
   val ratio = if (hasBudget && budgetCents > 0) (spentCents.toFloat() / budgetCents).coerceIn(0f, 1f) else 0f
   val remaining = budgetCents - spentCents
   val overspent = hasBudget && remaining < 0
@@ -57,7 +64,7 @@ fun SummaryCard(
     verticalArrangement = Arrangement.spacedBy(Spacing.x5),
   ) {
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-      Text(text = "本月支出", style = MoreMoneyTextStyles.caption, color = colors.ink3)
+      Text(text = label, style = MoreMoneyTextStyles.caption, color = colors.ink3)
       MoneyText(
         cents = spentCents,
         hidden = hidden,
@@ -66,77 +73,89 @@ fun SummaryCard(
       )
     }
 
-    if (hasBudget) {
-      Box(modifier = Modifier.fillMaxWidth().height(8.dp)) {
+    when (budgetMode) {
+      BudgetSummaryMode.CYCLE -> {
+        BudgetProgress(ratio = ratio, hidden = hidden)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+          SummaryStat(budgetLabel, budgetCents, MoneyTone.Ink, hidden, Modifier.weight(1f))
+          StatDivider()
+          SummaryStat(
+            if (overspent) "超支" else "剩余",
+            if (overspent) -remaining else remaining,
+            if (overspent) MoneyTone.Expense else MoneyTone.Good,
+            hidden,
+            Modifier.weight(1f),
+          )
+        }
+      }
+      BudgetSummaryMode.PER_BOOK ->
+        BudgetHintRow(text = "预算按账本设置", action = "查看预算", onAction = onGoBudget)
+      BudgetSummaryMode.NONE ->
+        BudgetHintRow(text = "未设置预算", action = "去设置", onAction = onGoBudget)
+    }
+  }
+}
+
+@Composable
+private fun BudgetProgress(ratio: Float, hidden: Boolean) {
+  val colors = MoreMoneyTheme.colors
+  Box(modifier = Modifier.fillMaxWidth().height(8.dp)) {
+    Box(
+      modifier =
+        Modifier
+          .fillMaxWidth()
+          .height(8.dp)
+          .clip(RoundedCornerShape(Radius.pill))
+          .background(colors.surface2),
+    )
+    if (!hidden && ratio > 0f) {
+      Box(
+        modifier =
+          Modifier
+            .fillMaxWidth(ratio)
+            .height(8.dp)
+            .clip(RoundedCornerShape(Radius.pill))
+            .background(Brush.horizontalGradient(listOf(colors.brand, colors.brandInk))),
+      )
+      Row(
+        modifier = Modifier.fillMaxWidth(ratio),
+        horizontalArrangement = Arrangement.End,
+      ) {
         Box(
           modifier =
             Modifier
-              .fillMaxWidth()
-              .height(8.dp)
-              .clip(RoundedCornerShape(Radius.pill))
-              .background(colors.surface2),
-        )
-        if (!hidden && ratio > 0f) {
-          Box(
-            modifier =
-              Modifier
-                .fillMaxWidth(ratio)
-                .height(8.dp)
-                .clip(RoundedCornerShape(Radius.pill))
-                .background(Brush.horizontalGradient(listOf(colors.brand, colors.brandInk))),
-          )
-          Row(
-            modifier = Modifier.fillMaxWidth(ratio),
-            horizontalArrangement = Arrangement.End,
-          ) {
-            Box(
-              modifier =
-                Modifier
-                  .width(12.dp)
-                  .height(12.dp)
-                  .clip(CircleShape)
-                  .background(colors.surface)
-                  .border(3.dp, colors.brandInk, CircleShape),
-            )
-          }
-        }
-      }
-    } else {
-      Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(
-          text = "未设置预算",
-          style = MoreMoneyTextStyles.caption,
-          color = colors.ink3,
-          modifier = Modifier.weight(1f),
-        )
-        Text(
-          text = "去设置",
-          style = MoreMoneyTextStyles.caption.copy(fontWeight = FontWeight.Bold),
-          color = colors.brandInk,
-          modifier =
-            Modifier
-              .clip(RoundedCornerShape(Radius.pill))
-              .background(colors.brandWash)
-              .clickable(onClick = onGoBudget)
-              .padding(horizontal = 9.dp, vertical = 5.dp),
+              .width(12.dp)
+              .height(12.dp)
+              .clip(CircleShape)
+              .background(colors.surface)
+              .border(3.dp, colors.brandInk, CircleShape),
         )
       }
     }
+  }
+}
 
-    Row(verticalAlignment = Alignment.CenterVertically) {
-      SummaryStat("预算", budgetCents, MoneyTone.Ink, hasBudget, hidden, Modifier.weight(1f))
-      StatDivider()
-      SummaryStat("每天可用", perDayCents, MoneyTone.Ink, hasBudget, hidden, Modifier.weight(1f))
-      StatDivider()
-      SummaryStat(
-        if (overspent) "超支" else "剩余",
-        if (overspent) -remaining else remaining,
-        if (overspent) MoneyTone.Expense else MoneyTone.Good,
-        hasBudget,
-        hidden,
-        Modifier.weight(1f),
-      )
-    }
+@Composable
+private fun BudgetHintRow(text: String, action: String, onAction: () -> Unit) {
+  val colors = MoreMoneyTheme.colors
+  Row(verticalAlignment = Alignment.CenterVertically) {
+    Text(
+      text = text,
+      style = MoreMoneyTextStyles.caption,
+      color = colors.ink3,
+      modifier = Modifier.weight(1f),
+    )
+    Text(
+      text = action,
+      style = MoreMoneyTextStyles.caption.copy(fontWeight = FontWeight.Bold),
+      color = colors.brandInk,
+      modifier =
+        Modifier
+          .clip(RoundedCornerShape(Radius.pill))
+          .background(colors.brandWash)
+          .clickable(onClick = onAction)
+          .padding(horizontal = 9.dp, vertical = 5.dp),
+    )
   }
 }
 
@@ -145,22 +164,17 @@ private fun SummaryStat(
   label: String,
   cents: Long,
   tone: MoneyTone,
-  showValue: Boolean,
   hidden: Boolean,
   modifier: Modifier = Modifier,
 ) {
   val colors = MoreMoneyTheme.colors
   Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(3.dp)) {
-    if (showValue) {
-      MoneyText(
-        cents = cents,
-        hidden = hidden,
-        tone = tone,
-        style = MoreMoneyTextStyles.stat,
-      )
-    } else {
-      Text(text = "—", style = MoreMoneyTextStyles.stat, color = colors.ink3)
-    }
+    MoneyText(
+      cents = cents,
+      hidden = hidden,
+      tone = tone,
+      style = MoreMoneyTextStyles.stat,
+    )
     Text(text = label, style = MoreMoneyTextStyles.caption, color = colors.ink3)
   }
 }
